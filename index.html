@@ -14,7 +14,23 @@
       --hairline: rgba(15, 35, 65, 0.1);
       --bg: #F7F9FB;
       --card: #FFFFFF;
+      --input-bg: #FFFFFF;
+      --icon-bg: #EFF5FB;
+      --title: #0B2545;
       --err: #C8372D;
+    }
+    [data-theme="dark"] {
+      --blue: #0066B5;
+      --blue-hover: #0077D1;
+      --ink: #E8EFF7;
+      --muted: #889CB2;
+      --hairline: rgba(196, 218, 245, 0.14);
+      --bg: #0A1018;
+      --card: #121C29;
+      --input-bg: #0E1621;
+      --icon-bg: rgba(78, 163, 234, 0.15);
+      --title: #E6EFF8;
+      --err: #F2726A;
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -38,10 +54,20 @@
       text-align: center;
       position: relative;
     }
-    .gate-lang {
+    .gate-controls {
       position: absolute; top: 14px; right: 14px;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .gate-theme-btn {
+      width: 28px; height: 28px; border-radius: 7px;
+      border: 1px solid var(--hairline); background: var(--input-bg);
+      color: var(--muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .gate-theme-btn:hover { color: var(--ink); }
+    .gate-lang {
       display: inline-flex; gap: 2px; padding: 2px;
-      background: #F3F6F9; border-radius: 7px; border: 1px solid var(--hairline);
+      background: var(--input-bg); border-radius: 7px; border: 1px solid var(--hairline);
     }
     .gate-lang button {
       border: none; background: transparent; color: var(--muted);
@@ -49,18 +75,20 @@
       border-radius: 5px; cursor: pointer;
     }
     .gate-lang button.active {
-      background: #fff; color: var(--blue); box-shadow: 0 1px 2px rgba(11, 37, 69, 0.08);
+      background: var(--card); color: #4EA3EA; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
     }
+    :root:not([data-theme="dark"]) .gate-lang button.active { color: #00579C; }
     .gate-icon {
       width: 44px; height: 44px; margin: 0 auto 18px;
       border-radius: 12px;
-      background: #EFF5FB; color: var(--blue);
+      background: var(--icon-bg); color: #4EA3EA;
       display: flex; align-items: center; justify-content: center;
     }
+    :root:not([data-theme="dark"]) .gate-icon { color: #00579C; }
     .gate-title {
       margin: 0 0 8px;
       font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
-      font-size: 22px; font-weight: 700; color: #0B2545;
+      font-size: 22px; font-weight: 700; color: var(--title);
       letter-spacing: 0.02em;
     }
     .gate-sub {
@@ -73,8 +101,9 @@
     .pwd-input {
       width: 100%; height: 44px;
       padding: 0 42px 0 14px;
-      border: 1px solid rgba(15, 35, 65, 0.16);
+      border: 1px solid var(--hairline);
       border-radius: 10px;
+      background: var(--input-bg);
       font-size: 14.5px; color: var(--ink);
       outline: none;
       transition: border-color 0.16s, box-shadow 0.16s;
@@ -120,9 +149,12 @@
 <body>
   <div class="gate-wrap">
     <form class="gate-card" id="gateForm" autocomplete="off">
-      <div class="gate-lang" role="group" aria-label="Language">
-        <button type="button" class="active" data-glang="zh">中</button>
-        <button type="button" data-glang="en">EN</button>
+      <div class="gate-controls">
+        <button type="button" class="gate-theme-btn" id="gateThemeBtn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+        <div class="gate-lang" role="group" aria-label="Language">
+          <button type="button" class="active" data-glang="zh">中</button>
+          <button type="button" data-glang="en">EN</button>
+        </div>
       </div>
       <div class="gate-icon" aria-hidden="true">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -176,6 +208,14 @@
       };
       let glang = "zh";
       try { if (localStorage.getItem("jaas_lang") === "en") glang = "en"; } catch (_) {}
+      let gtheme = "light";
+      try { if (localStorage.getItem("jaas_theme") === "dark") gtheme = "dark"; } catch (_) {}
+      document.documentElement.dataset.theme = gtheme;
+      document.getElementById("gateThemeBtn").addEventListener("click", () => {
+        gtheme = gtheme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = gtheme;
+        try { localStorage.setItem("jaas_theme", gtheme); } catch (_) {}
+      });
 
       const form = document.getElementById("gateForm");
       const pwdInput = document.getElementById("pwdInput");
