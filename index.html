@@ -33,9 +33,23 @@
       background: var(--card);
       border: 1px solid var(--hairline);
       border-radius: 16px;
-      padding: 36px 32px 30px;
+      padding: 28px 26px 26px;
       box-shadow: 0 12px 36px rgba(11, 37, 69, 0.06);
       text-align: center;
+      position: relative;
+    }
+    .gate-lang {
+      position: absolute; top: 14px; right: 14px;
+      display: inline-flex; gap: 2px; padding: 2px;
+      background: #F3F6F9; border-radius: 7px; border: 1px solid var(--hairline);
+    }
+    .gate-lang button {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 11px; font-weight: 600; height: 22px; padding: 0 7px;
+      border-radius: 5px; cursor: pointer;
+    }
+    .gate-lang button.active {
+      background: #fff; color: var(--blue); box-shadow: 0 1px 2px rgba(11, 37, 69, 0.08);
     }
     .gate-icon {
       width: 44px; height: 44px; margin: 0 auto 18px;
@@ -106,18 +120,22 @@
 <body>
   <div class="gate-wrap">
     <form class="gate-card" id="gateForm" autocomplete="off">
+      <div class="gate-lang" role="group" aria-label="Language">
+        <button type="button" class="active" data-glang="zh">中</button>
+        <button type="button" data-glang="en">EN</button>
+      </div>
       <div class="gate-icon" aria-hidden="true">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
           <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
         </svg>
       </div>
-      <h1 class="gate-title">原型预览访问验证</h1>
-      <p class="gate-sub">本页面已启用端到端加密保护，请输入访问密码以解密并查看交互原型。</p>
+      <h1 class="gate-title" id="gateTitle">原型预览访问验证</h1>
+      <p class="gate-sub" id="gateSub">本页面已启用端到端加密保护，请输入访问密码以解密并查看交互原型。</p>
 
       <div class="input-group">
         <input id="pwdInput" class="pwd-input" type="password" placeholder="请输入访问密码" autofocus required />
-        <button id="eyeBtn" class="eye-btn" type="button" title="显示/隐藏密码" aria-label="显示或隐藏密码">
+        <button id="eyeBtn" class="eye-btn" type="button" title="显示/隐藏密码" aria-label="Toggle password">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
             <circle cx="12" cy="12" r="3"></circle>
@@ -127,18 +145,58 @@
 
       <button id="submitBtn" class="submit-btn" type="submit">验证并进入</button>
       <div id="gateMsg" class="gate-msg" role="alert"></div>
-      <div class="gate-foot">AES-256-GCM 本地解密 · 仅限受邀预览</div>
+      <div class="gate-foot" id="gateFoot">AES-256-GCM 本地解密 · 仅限受邀预览</div>
     </form>
   </div>
 
   <script>
     (function () {
       const SESSION_KEY = "jaas_proto_unlock_pwd_v1";
+      const GATE_I18N = {
+        zh: {
+          title: "原型预览访问验证",
+          sub: "本页面已启用端到端加密保护，请输入访问密码以解密并查看交互原型。",
+          placeholder: "请输入访问密码",
+          btn: "验证并进入",
+          foot: "AES-256-GCM 本地解密 · 仅限受邀预览",
+          unlocking: "正在验证并解密页面…",
+          loadErr: "加密载荷加载失败，请刷新重试。",
+          wrongPwd: "访问密码不正确，请核对后重试。"
+        },
+        en: {
+          title: "Prototype Access Verification",
+          sub: "This prototype is protected with client-side encryption. Enter the access password to continue.",
+          placeholder: "Enter access password",
+          btn: "Unlock Prototype",
+          foot: "AES-256-GCM Local Decryption · Invited Preview Only",
+          unlocking: "Verifying and decrypting…",
+          loadErr: "Failed to load encrypted payload. Please refresh.",
+          wrongPwd: "Incorrect password. Please try again."
+        }
+      };
+      let glang = "zh";
+      try { if (localStorage.getItem("jaas_lang") === "en") glang = "en"; } catch (_) {}
+
       const form = document.getElementById("gateForm");
       const pwdInput = document.getElementById("pwdInput");
       const eyeBtn = document.getElementById("eyeBtn");
       const submitBtn = document.getElementById("submitBtn");
       const gateMsg = document.getElementById("gateMsg");
+
+      function applyGateLang(lang) {
+        glang = lang;
+        try { localStorage.setItem("jaas_lang", lang); } catch (_) {}
+        const d = GATE_I18N[lang];
+        document.title = d.title;
+        document.getElementById("gateTitle").textContent = d.title;
+        document.getElementById("gateSub").textContent = d.sub;
+        pwdInput.placeholder = d.placeholder;
+        submitBtn.textContent = d.btn;
+        document.getElementById("gateFoot").textContent = d.foot;
+        document.querySelectorAll("[data-glang]").forEach((b) => b.classList.toggle("active", b.dataset.glang === lang));
+      }
+      document.querySelectorAll("[data-glang]").forEach((b) => b.addEventListener("click", () => applyGateLang(b.dataset.glang)));
+      applyGateLang(glang);
 
       let payloadPromise = fetch("./payload.enc.json", { cache: "no-store" }).then((r) => {
         if (!r.ok) throw new Error("LOAD_FAILED");
@@ -184,7 +242,7 @@
         submitBtn.disabled = true;
         if (!silent) {
           gateMsg.className = "gate-msg info";
-          gateMsg.textContent = "正在验证并解密页面…";
+          gateMsg.textContent = GATE_I18N[glang].unlocking;
         }
         try {
           const html = await decryptHtml(password);
@@ -197,8 +255,8 @@
           if (!silent) {
             gateMsg.className = "gate-msg";
             gateMsg.textContent = err && err.message === "LOAD_FAILED"
-              ? "加密载荷加载失败，请刷新重试。"
-              : "访问密码不正确，请核对后重试。";
+              ? GATE_I18N[glang].loadErr
+              : GATE_I18N[glang].wrongPwd;
             form.classList.remove("shake");
             void form.offsetWidth;
             form.classList.add("shake");
